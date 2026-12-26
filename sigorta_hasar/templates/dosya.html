@@ -1,58 +1,42 @@
 {% extends "taban.html" %}
-{% block baslik %}{{ d.id }} numaralı dosya{% endblock %}
+{% import "_parca.html" as p with context %}
+{% block baslik %}Dosya {{ d.id }}{% endblock %}
 {% block icerik %}
-<h1>{{ d.id }} numaralı dosya: {{ TUR[d.tur] }}</h1>
-<p class="alt"><span class="etiket">{{ DURUM[d.durum] }}</span> Öncelik puanı {{ d.puan }}</p>
+<div class="bas"><div><h1>Dosya {{ d.id }}, {{ TUR[d.tur] | lower }}</h1><p class="kucuk">{{ gun_yaz(d.ihbar_tarihi) }} tarihinde bildirildi{% if d.gonderen %}, {{ d.gonderen }}{% endif %}</p></div>
+  <span class="durum {{ d.durum }}">{{ DURUM[d.durum] }}</span></div>
+{% for i in isler %}<div class="sayfa" style="padding:0"><h2 style="padding:24px 28px 10px">{{ i.baslik }}</h2>{{ p.govde(i, dugme=false) }}</div>{% endfor %}
+{% if son_mesaj %}<div class="sayfa"><h2>Dosya kapandı, sigortalıya haber ver</h2>{{ p.mesaj(son_mesaj) }}</div>{% endif %}
 <div class="iki">
   <div>
-    <div class="kutu">
-      <h2>Gelen ihbar</h2>
-      <p class="metin">{{ d.metin }}</p>
-      <h2 style="margin-top:18px">Modele gönderilen hâli</h2>
-      <p class="metin maskeli">{{ maskeli }}</p>
-    </div>
-    <form class="kutu" method="get">
-      <h2>Poliçe koşullarına sor</h2>
-      <div class="satir">
-        <input name="soru" value="{{ soru }}" placeholder="Örnek: Çekici kaç kilometreye kadar ücretsiz?" aria-label="Soru">
-        <button>Sor</button>
-      </div>
-      {% if cevap %}
-      <div class="cevap"><p>{{ cevap.metin }}</p>
-        {% for k in cevap.kaynaklar %}<small>Kaynak: {{ k.belge }}, {{ k.bolum }}</small><br>{% endfor %}</div>
-      {% endif %}
-    </form>
+    <div class="mektup">{% for metin, tur in parcalar %}{% if tur == 'gizli' %}<span class="gizli" title="{{ ALAN[tur] }}">{{ metin }}</span>{% elif tur %}<mark title="{{ ALAN[tur] }}">{{ metin }}</mark>{% else %}{{ metin }}{% endif %}{% endfor %}</div>
+    {% if d.eksikler %}<ul class="eksikler">{% for e in d.eksikler %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <div class="aciklama"><span><mark>Sarı</mark> programın okuduğu bilgi</span><span><span>Noktalı</span> kişisel veri, Claude'a gönderilmez</span></div>
+    {% if madde %}<div class="madde" style="margin-top:20px"><h3>İlgili madde: {{ madde.parca.bolum }}</h3><p>{{ madde.parca.metin }}</p><p class="kucuk">{{ madde.parca.belge }}</p></div>{% endif %}
+    <div class="sayfa" style="margin-top:20px"><h2>Poliçeye sor</h2>
+      <form class="sor" style="margin-top:12px"><input name="soru" required value="{{ soru }}" aria-label="Soru" placeholder="İkinci cam değişiminde muafiyet var mı?"><button>Sor</button></form>
+      {% if cevap %}{{ p.cevap(cevap) }}{% endif %}</div>
   </div>
   <div>
-    <div class="kutu">
-      <h2>Çıkarılan bilgiler</h2>
-      <dl>
-        <dt>Poliçe</dt><dd>{{ d.police_no or 'yazılmamış' }}</dd>
-        <dt>Olay tarihi</dt><dd>{{ d.olay_tarihi or 'yazılmamış' }}</dd>
-        <dt>Plaka</dt><dd>{{ d.plaka or 'yok' }}</dd>
-        <dt>Tahmini tutar</dt><dd>{{ d.tutar | tl }}</dd>
-      </dl>
-    </div>
-    {% if d.isaretler or d.eksikler %}
-    <div class="kutu">
-      <h2>Uzmanın bakması gerekenler</h2>
-      <ul class="neden">{% for x in d.eksikler %}<li class="eksik">{{ x }}</li>{% endfor %}
-        {% for x in d.isaretler %}<li>{{ x.neden }} (+{{ x.puan }})</li>{% endfor %}</ul>
-    </div>
-    {% endif %}
-    <div class="kutu">
-      <h2>Karar</h2>
-      {% if hata %}<p class="hata" role="alert">{{ hata }}</p>{% endif %}
-      {% if GECIS[d.durum] %}
-      <form action="{{ url_for('karar', kimlik=d.id) }}" method="post">
-        <label>Yeni durum<select name="yeni">{% for g in GECIS[d.durum] | sort %}<option value="{{ g }}">{{ DURUM[g] }}</option>{% endfor %}</select></label>
-        <label>Kararı veren<input name="kullanici" required></label>
-        <label>Gerekçe<textarea name="gerekce" required minlength="10"></textarea></label>
-        <button>Kaydet</button>
+    <div class="sayfa"><h2>Bilgiler</h2>
+      <form method="post" class="alanlar" style="margin-top:12px">
+        {% set kodlar = d.eksikler | map(attribute='kod') | list %}
+        <label{% if 'police' in kodlar or 'police_yok' in kodlar %} class="hatali"{% endif %}>Poliçe no <input name="police_no" value="{{ d.police_no or '' }}"></label>
+        <label{% if 'tarih' in kodlar or 'sure' in kodlar %} class="hatali"{% endif %}>Olay tarihi <input name="olay_tarihi" value="{{ gun_yaz(d.olay_tarihi) }}" placeholder="15.12.2026"></label>
+        <label>Hasar türü <select name="tur">{% for k, ad in TUR.items() %}<option value="{{ k }}"{% if k == d.tur %} selected{% endif %}>{{ ad }}</option>{% endfor %}</select></label>
+        <label{% if 'plaka' in kodlar %} class="hatali"{% endif %}>Plaka <input name="plaka" value="{{ d.plaka or '' }}"></label>
+        <label{% if 'tutar' in kodlar %} class="hatali"{% endif %}>Tahmini tutar, TL <input name="tutar" value="{{ tl(d.tutar) }}"></label>
+        {% if d.durum in ('yeni', 'incelemede') %}<button class="acik">Bilgileri kaydet</button>{% endif %}
       </form>
-      {% else %}<p>Dosya kapandı.</p>{% endif %}
-      {% if gunluk %}<ul class="gunluk">{% for g in gunluk %}<li>{{ g.zaman }}, {{ g.kullanici }}: {{ DURUM[g.eski] }} → {{ DURUM[g.yeni] }}. {{ g.gerekce }}</li>{% endfor %}</ul>{% endif %}
+      {% if police %}<p class="kucuk" style="margin-top:16px">Poliçe kaydı: {{ police.urun }}, {{ police.baslangic.strftime('%d.%m.%Y') }} ile {{ police.bitis.strftime('%d.%m.%Y') }} arası, teminat {{ tl(police.teminat) }} TL{% if police.plaka %}, plaka {{ police.plaka }}{% endif %}</p>{% endif %}
     </div>
+    {% if GECIS[d.durum] %}
+    <div class="sayfa"><h2>Karar</h2>
+      <form method="post" action="{{ url_for('karar', kimlik=d.id) }}" class="alanlar" style="margin-top:12px">
+        <label>Karar <select name="yeni" required><option value="">Seç</option>{% for k, ad in (('incelemede', 'İncelemeye al'), ('onaylandi', 'Onayla'), ('reddedildi', 'Reddet')) if k in GECIS[d.durum] %}<option value="{{ k }}">{{ ad }}</option>{% endfor %}</select></label>
+        <label>Gerekçe <textarea name="gerekce" required minlength="10" placeholder="Hangi maddeye ve belgeye dayandığını yaz"></textarea></label>
+        <button>Kararı kaydet</button></form></div>
+    {% endif %}
+    <div class="sayfa"><h2>Geçmiş</h2><ul class="kucuk" style="margin-top:10px">{% for x in gunluk %}<li>{{ x.zaman }}, {{ x.kullanici }}: {{ x.olay }}{% if x.gerekce %}. {{ x.gerekce }}{% endif %}</li>{% endfor %}</ul></div>
   </div>
 </div>
 {% endblock %}

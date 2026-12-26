@@ -1,0 +1,8 @@
+{% extends "taban.html" %}
+{% import "_parca.html" as p with context %}
+{% block baslik %}Poliçeye sor{% endblock %}
+{% block icerik %}
+<h1>Poliçeye sor</h1><p style="margin:12px 0 22px;font-size:18px" class="kucuk">Cevap yalnızca yüklediğin koşullardan gelir. Orada yoksa program uydurmaz, bulamadığını söyler.</p>
+<form class="sor"><input name="soru" required autofocus value="{{ soru }}" aria-label="Soru" placeholder="Çekici kaç kilometreye kadar ücretsiz?"><button>Sor</button></form>
+{% if cevap %}{{ p.cevap(cevap) }}{% endif %}
+{% endblock %}

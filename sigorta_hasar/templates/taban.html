@@ -3,11 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block baslik %}Hasar dosyaları{% endblock %}</title>
+  <title>{% block baslik %}Bugün{% endblock %} | Hasar Asistanı</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='stil.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='simge.svg') }}">
+  <script src="{{ url_for('static', filename='uygulama.js') }}" defer></script>
 </head>
 <body>
-  <header><a href="{{ url_for('liste') }}">Hasar Asistanı</a><span>Cevap yöntemi: {{ yontem }}</span></header>
-  <main>{% block icerik %}{% endblock %}</main>
+<header class="cubuk">
+  <a class="ad" href="/">Hasar Asistanı</a>
+  {% if kullanici %}
+  <nav aria-label="Ana menü">
+    {% for sayfa, ad, icinde in [('bugun_sayfasi', 'Bugün', ()), ('dosyalar', 'Dosyalar', ('dosya',)), ('soru_sayfasi', 'Poliçeye sor', ()), ('policeler', 'Poliçeler', ())] %}
+    <a href="{{ url_for(sayfa) }}"{% if request.endpoint == sayfa or request.endpoint in icinde %} aria-current="page"{% endif %}>{{ ad }}</a>
+    {% endfor %}
+  </nav>
+  <div class="sag">
+    {% if demo %}<span>Deneme, veriler kapanınca silinir</span>{% else %}
+    {% if kullanici.rol == 'yonetici' %}<a href="{{ url_for('yonetim') }}">Yönetim</a>{% endif %}
+    <a href="{{ url_for('hesabim') }}">{{ kullanici.ad }}</a>
+    <form method="post" action="{{ url_for('cikis') }}"><button>Çıkış</button></form>{% endif %}
+  </div>
+  {% endif %}
+</header>
+<main>
+  {% for tur, m in get_flashed_messages(with_categories=true) %}<p class="bildirim {{ tur }}" role="status">{{ m }}</p>{% endfor %}
+  {% block icerik %}{% endblock %}
+</main>
 </body>
 </html>

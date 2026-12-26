@@ -1,0 +1,15 @@
+services:
+  program:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5002:5002"  # şirketteki herkes için başına nginx ya da Caddy koyun
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      KURULUM_KODU: ${KURULUM_KODU:-}
+      HTTPS: ${HTTPS:-}
+      VEKIL_ARKASINDA: ${VEKIL_ARKASINDA:-}
+    volumes:
+      - kayitlar:/kayitlar
+volumes:
+  kayitlar:

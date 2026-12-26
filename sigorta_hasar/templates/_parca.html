@@ -1,0 +1,38 @@
+{% macro mesaj(m) %}
+<details class="mesaj"><summary>Hazır mesajı gör, alıcı: {{ m.kime }}</summary>
+  <pre>{{ m.metin }}</pre>
+  <div class="dugmeler"><button type="button" data-kopyala>Mesajı kopyala</button><a class="dugme acik" href="{{ m.mailto }}">E-postada aç</a></div>
+</details>
+{% endmacro %}
+
+{% macro govde(i, dugme=true) %}
+<div class="ic{{ ' tek' if not i.isaretler }}">
+  <p class="neden">{{ i.neden }}</p>
+  {% if i.isaretler %}<ul class="isaretler">{% for x in i.isaretler %}<li><b>{{ x.neden }}</b>{{ x.yap }}</li>{% endfor %}</ul>{% endif %}
+  <div><h3>Ne yapmalı?</h3>
+    <ol class="adimlar">{% for a in i.adimlar %}<li>{{ a }}</li>{% endfor %}</ol>
+    {% if dugme %}<div class="dugmeler"><a class="dugme" href="{{ url_for('dosya', kimlik=i.dosya.id) }}">Dosyayı aç</a></div>{% endif %}</div>
+  {% if i.mesaj %}{{ mesaj(i.mesaj) }}{% endif %}
+</div>
+{% endmacro %}
+
+{% macro is(i, acik=false) %}
+<details class="is"{% if acik %} open{% endif %}>
+  <summary><span class="konu">{{ i.dosya.id }}, {{ TUR[i.dosya.tur] }}</span><span class="baslik">{{ i.baslik }}</span><span class="yap">{{ i.yap }}</span></summary>
+  {{ govde(i) }}
+</details>
+{% endmacro %}
+
+{% macro birak() %}
+<form class="yukle" action="{{ url_for('form_yukle') }}" method="post" enctype="multipart/form-data">
+  <label class="birak"><b>İhbar e-postasını buraya bırak</b><span>.eml ya da .txt dosyası. Yazıyı yapıştırmak istersen aşağıdan yapıştır.</span>
+    <input type="file" name="dosya" accept=".eml,.txt" multiple required><button class="js-yok">Yükle</button></label>
+</form>
+<details style="margin-top:10px"><summary>Metni yapıştır</summary>
+  <form action="{{ url_for('form_yukle') }}" method="post" style="margin-top:8px"><textarea name="metin" required aria-label="İhbar metni" placeholder="Merhaba, dün aracımla kaza yaptım…"></textarea><button style="margin-top:8px">Dosya aç</button></form></details>
+{% endmacro %}
+
+{% macro cevap(c) %}
+<div class="cevap{{ ' yok' if not c.bulundu }}" role="status">{{ c.metin }}
+  {% for k in c.kaynaklar %}<details class="kucuk" style="margin-top:10px"><summary>Kaynak: {{ k.belge }}, {{ k.bolum }}</summary><p style="margin-top:6px">{{ k.metin }}</p></details>{% endfor %}</div>
+{% endmacro %}

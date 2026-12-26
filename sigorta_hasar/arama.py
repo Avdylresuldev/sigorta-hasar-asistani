@@ -41,14 +41,44 @@ class Eslesme:
     kapsama: float  # sorudaki ayırt edici kelimelerin ne kadarı bu parçada geçiyor
 
 
-def yukle(klasor: Path) -> list[Parca]:
+# "## Cam hasarı", "Madde 4 - Hırsızlık", "A.3. Teminat dışı hâller", "5. İtiraz" ya da tamamı büyük harf kısa satır
+NUMARA = r"(?:madde\s+\d+|[A-Z]\.\d+(?:\.\d+)*|\d{1,2}(?:\.\d+)*)"
+BASLIK = re.compile(rf"^(?:#{{1,4}}\s+(.+)|({NUMARA}[.)\-– ]+\S.{{2,80}}))$", re.I)
+
+
+def _baslik(satir: str) -> str | None:
+    s = satir.strip()
+    if m := BASLIK.match(s):
+        return None if s.endswith((",", ";")) or (m[2] and s.endswith(".")) else (m[1] or m[2]).strip()
+    return s if 4 < len(s) < 80 and s.isupper() and not s.endswith(".") else None
+
+
+def bol(metin: str, belge: str, azami: int = 160) -> list[Parca]:
+    """Koşul metnini başlıklarına göre böler. Çok uzun bölüm, cümle sınırından parçalara ayrılır."""
+    satirlar = metin.splitlines()
+    if satirlar and re.match(r"#\s+", satirlar[0]):
+        belge, satirlar = satirlar[0].lstrip("# ").strip(), satirlar[1:]
+    bolumler: list[tuple[str, list[str]]] = [("Giriş", [])]
+    for satir in satirlar:
+        if b := _baslik(satir):
+            bolumler.append((b, []))
+        else:
+            bolumler[-1][1].append(satir)
     parcalar = []
-    for yol in sorted(klasor.glob("*.md")):
-        metin = yol.read_text(encoding="utf-8")
-        belge = metin.splitlines()[0].lstrip("# ").strip()
-        for blok in re.split(r"^## ", metin, flags=re.M)[1:]:
-            bolum, _, govde = blok.partition("\n")
-            parcalar.append(Parca(belge, bolum.strip(), " ".join(govde.split())))
+    for bolum, govde in bolumler:
+        cumleler, grup = re.split(r"(?<=[.!?])\s+", " ".join(" ".join(govde).split())), []
+        for c in filter(None, cumleler):
+            grup.append(c)
+            if len(" ".join(grup).split()) >= azami:
+                parcalar.append(Parca(belge, bolum, " ".join(grup)))
+                grup = []
+        if grup:
+            parcalar.append(Parca(belge, bolum, " ".join(grup)))
+    return parcalar
+
+
+def yukle(klasor: Path) -> list[Parca]:
+    parcalar = [p for yol in sorted(klasor.glob("*.md")) for p in bol(yol.read_text(encoding="utf-8"), yol.stem)]
     if not parcalar:
         raise FileNotFoundError(f"Koşul metni bulunamadı: {klasor}")
     return parcalar

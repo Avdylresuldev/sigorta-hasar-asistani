@@ -1,0 +1,7 @@
+.git
+.venv
+kayitlar
+tests
+docs
+*.db
+.env

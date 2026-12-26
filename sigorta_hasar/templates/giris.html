@@ -1,0 +1,7 @@
+{% extends "taban.html" %}
+{% block baslik %}Giriş{% endblock %}
+{% block icerik %}
+<div class="dar"><h1>{{ kurum or 'Giriş' }}</h1>
+  <form method="post"><label>Kullanıcı adı <input name="ad" required autocomplete="username"></label>
+    <label>Parola <input type="password" name="parola" required autocomplete="current-password"></label><button>Giriş yap</button></form></div>
+{% endblock %}

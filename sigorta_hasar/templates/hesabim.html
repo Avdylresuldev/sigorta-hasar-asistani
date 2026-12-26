@@ -1,0 +1,7 @@
+{% extends "taban.html" %}
+{% block baslik %}Hesabım{% endblock %}
+{% block icerik %}
+<div class="dar"><h1>{{ kullanici.ad }}</h1>
+  <form method="post" action="{{ url_for('parola') }}"><label>Şu anki parola <input type="password" name="eski" required autocomplete="current-password"></label>
+    <label>Yeni parola, en az {{ en_az }} karakter <input type="password" name="yeni" required minlength="{{ en_az }}" autocomplete="new-password"></label><button>Parolayı değiştir</button></form></div>
+{% endblock %}

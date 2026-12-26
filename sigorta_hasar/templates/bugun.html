@@ -1,0 +1,17 @@
+{% extends "taban.html" %}
+{% import "_parca.html" as p with context %}
+{% block icerik %}
+<div class="acilis">
+  <div>{% if isler %}<h1>Bugün {{ isler | length }} dosya bekliyor</h1><p>Önce uzman bakması gerekenler üstte.</p>
+    {% elif toplam %}<h1>Bekleyen dosya yok</h1><p>{{ toplam }} dosyanın hepsi kapandı.</p>
+    {% else %}<h1>İlk ihbarı bırak</h1><p>Program okur, eksiği bulur ve sigortalıya ne yazacağını hazırlar.</p>{% endif %}</div>
+  <div>{{ p.birak() }}</div>
+</div>
+{% if not police_var or not kosul_var %}
+<div class="sayfa"><h2>Başlamadan önce</h2>
+  <ol class="adimlar" style="margin-top:14px">{% if not police_var %}<li>Poliçe listeni yükle, ihbarlar onunla karşılaştırılsın.</li>{% endif %}{% if not kosul_var %}<li>Poliçe koşullarını yükle, sorular ona göre cevaplansın.</li>{% endif %}</ol>
+  <div class="dugmeler"><a class="dugme" href="{{ url_for('policeler') }}">Poliçeleri yükle</a>
+    <form action="{{ url_for('ornek') }}" method="post"><button class="acik">Örnek verilerle dene</button></form></div></div>
+{% endif %}
+{% if isler %}<div class="isler">{% for i in isler %}{{ p.is(i, acik=loop.first) }}{% endfor %}</div>{% endif %}
+{% endblock %}

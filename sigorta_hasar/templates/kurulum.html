@@ -1,0 +1,12 @@
+{% extends "taban.html" %}
+{% block baslik %}Kurulum{% endblock %}
+{% block icerik %}
+<div class="dar"><h1>Hoş geldin</h1><p style="margin-top:10px">Bir kez doldur, sonra hep bu bilgilerle gireceksin.</p>
+  <form method="post">
+    <label>Şirketin adı, mesajların altına yazılır <input name="kurum" required value="{{ request.form.kurum }}"></label>
+    <label>Kullanıcı adın <input name="ad" required autocomplete="username" value="{{ request.form.ad }}"></label>
+    <label>Parola, en az {{ en_az }} karakter <input type="password" name="parola" required minlength="{{ en_az }}" autocomplete="new-password"></label>
+    <label>Parola, bir daha <input type="password" name="parola2" required autocomplete="new-password"></label>
+    {% if kod %}<input type="hidden" name="kod" value="{{ kod }}">{% else %}<label>Kurulum kodu, programın açıldığı siyah pencerede yazıyor <input name="kod" required></label>{% endif %}
+    <button>Kur ve başla</button></form></div>
+{% endblock %}

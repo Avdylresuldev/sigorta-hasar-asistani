@@ -2,8 +2,16 @@ name: test
 
 on: [push, pull_request]
 
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
+
+env:
+  KURULUM_KODU: yalnizca-test
+  PYTHONUTF8: "1"
 
 jobs:
   test:
@@ -13,6 +21,94 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install -r requirements.txt pytest ruff
+      - run: pip install -r requirements-gelistirme.txt
       - run: ruff check .
       - run: pytest -q
+      - run: python degerlendir.py
+
+  # Kullanıcının yapacağı gibi: temiz makinede başlat dosyasını çalıştır.
+  kurulum:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Başlat
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then cmd //c '.\baslat.bat' > program.log 2>&1 &
+          else ./baslat.sh > program.log 2>&1 & fi
+          python tests/kurulum_dene.py
+      - run: cat program.log
+        if: always()
+
+  # Ayrı duruyor: Mac makineleri sırada uzun bekletebiliyor, indirme dosyasını geciktirmesin.
+  kurulum-mac:
+    runs-on: macos-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Başlat
+        run: |
+          ./baslat.sh > program.log 2>&1 &
+          python tests/kurulum_dene.py
+      - run: cat program.log
+        if: always()
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build
+      - run: python3 tests/kurulum_dene.py
+      - run: docker compose down && docker compose up -d && python3 tests/kurulum_dene.py --tekrar
+      - run: docker compose logs
+        if: always()
+
+  # Python kurmadan çalışan tek dosya. Ana dalda bütün denemeler geçerse indirme sayfasına konur.
+  exe:
+    needs: [test, kurulum, docker]
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt pyinstaller
+      - run: >
+          pyinstaller --onefile --name HasarAsistani --icon docs/simge.ico --paths .
+          --add-data "sigorta_hasar/templates;sigorta_hasar/templates"
+          --add-data "sigorta_hasar/static;sigorta_hasar/static"
+          --add-data "veri;veri"
+          sigorta_hasar/__main__.py
+      - name: Tek dosyayı dene
+        run: |
+          ./dist/HasarAsistani.exe > exe.log 2>&1 &
+          python tests/kurulum_dene.py
+      - run: cat exe.log
+        if: always()
+      - name: İndirme sayfasına koy
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          surum="v$(python -c 'import re; print(re.search(r"__version__ = .([\d.]+)", open("sigorta_hasar/__init__.py", encoding="utf-8").read())[1])')"
+          gh release view "$surum" || gh release create "$surum" --target "$GITHUB_SHA" --title "Hasar Asistanı ${surum#v}" --notes "Windows: HasarAsistani.exe dosyasını indir, çift tıkla."
+          gh release upload "$surum" dist/HasarAsistani.exe --clobber

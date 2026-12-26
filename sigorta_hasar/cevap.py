@@ -51,19 +51,25 @@ class ClaudeYazari:
 cümleyle cevap ver. Kullandığın kaynak numaralarını kaynaklar alanına yaz. Kaynaklar soruyu cevaplamıyorsa
 yeterli=false döndür; genel bilgini kullanma. Ödeme sözü verme."""
 
-    def __init__(self, istemci: Any = None, model: str = VARSAYILAN_MODEL):
+    def __init__(self, istemci: Any = None, model: str = VARSAYILAN_MODEL, anahtar: str = ""):
         if istemci is None:
             import anthropic  # yalnızca gerçek model kullanılacaksa gerekir
 
-            istemci = anthropic.Anthropic()
+            istemci = anthropic.Anthropic(api_key=anahtar or None)
+            self.api_hatasi: tuple[type[Exception], ...] = (anthropic.APIError,)
+        else:
+            self.api_hatasi = ()
         self.istemci, self.model = istemci, model
 
     def yaz(self, soru: str, parcalar: list[Parca]) -> ModelCevabi:
         kaynak = "\n\n".join(f"[{i}] {p.belge}, {p.bolum}\n{p.metin}" for i, p in enumerate(parcalar, 1))
-        yanit = self.istemci.messages.parse(
-            model=self.model, max_tokens=1024, system=self.SISTEM, output_format=ModelCevabi,
-            messages=[{"role": "user", "content": f"<kaynaklar>\n{kaynak}\n</kaynaklar>\n\nSoru: {soru}"}],
-        )
+        try:
+            yanit = self.istemci.messages.parse(
+                model=self.model, max_tokens=1024, system=self.SISTEM, output_format=ModelCevabi,
+                messages=[{"role": "user", "content": f"<kaynaklar>\n{kaynak}\n</kaynaklar>\n\nSoru: {soru}"}],
+            )
+        except self.api_hatasi:
+            return ModelCevabi(yeterli=False, metin="", kaynaklar=[])  # cevap yerine "uzmana sor" çıkar
         if yanit.stop_reason != "end_turn" or yanit.parsed_output is None:
             return ModelCevabi(yeterli=False, metin="", kaynaklar=[])
         return yanit.parsed_output
@@ -72,7 +78,7 @@ yeterli=false döndür; genel bilgini kullanma. Ödeme sözü verme."""
 class Asistan:
     def __init__(self, arama: Arama, yazar: Yazar | None = None, esik: float = 0.3):
         self.arama, self.esik = arama, esik
-        self.yazar = yazar or (ClaudeYazari() if os.environ.get("ANTHROPIC_API_KEY") else AlintiYazari())
+        self.yazar = yazar or AlintiYazari()
 
     def sor(self, soru: str) -> Cevap:
         maske = Maskeleyici()

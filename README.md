@@ -1,31 +1,80 @@
-# Sigorta Hasar Asistanı
+# Hasar Asistanı
 
-Serbest metinle gelen hasar ihbarını okur, dosyayı önceliklendirir ve hasar uzmanının poliçe sorularına kaynak göstererek cevap verir. Kararı her zaman insan verir.
+Sigortaya gelen hasar ihbarını okur, poliçeyle karşılaştırır. **Eksik bilgiyi gösterir, sigortalıya ne yazacağını hazırlar, ilgili poliçe maddesini önüne koyar.** Kararı her zaman insan verir.
 
-*Reads free-text insurance claims, ranks files for review with a stated reason for every point, and answers policy questions with sources. A person makes every decision.*
+*Reads claim e-mails, highlights what it understood, asks for what is missing with a ready-to-send message and shows the policy clause that applies. A person makes every decision. Runs on your own computer.*
 
-![Dosya ekranı](docs/dosya.png)
+![Dosya sayfası](docs/dosya.png)
 
-## Çalıştır
+## Hemen dene
+
+**Windows, hiçbir şey kurmadan:**
+
+1. [HasarAsistani.exe dosyasını indir](https://github.com/Avdylresuldev/sigorta-hasar-asistani/releases/latest/download/HasarAsistani.exe).
+2. Çift tıkla. Windows uyarı verirse **Ek bilgi**, sonra **Yine de çalıştır** de. Uyarı, dosyanın ücretli bir imzası olmadığı için çıkar.
+3. Siyah pencerede **1** yazıp Enter'a bas. Tarayıcı kendiliğinden açılır.
+
+**Mac ve Linux** (Python 3.11 ya da yenisi gerekir):
 
 ```bash
-pip install -r requirements.txt
-python -m sigorta_hasar --demo      # http://127.0.0.1:5002
+git clone https://github.com/Avdylresuldev/sigorta-hasar-asistani
+cd sigorta-hasar-asistani
+./baslat.sh --demo
 ```
 
-Demo için API anahtarı gerekmez. `ANTHROPIC_API_KEY` tanımlıysa ihbarı Claude okur, cevabı Claude yazar.
+Windows'ta kaynak koddan çalıştırmak istersen `baslat.bat` dosyasına çift tıkla.
+
+## İki dakikalık örnek
+
+1. Ana sayfada en üstteki dosyaya bak. Program neden önce uzman bakması gerektiğini üç işaretle söylüyor ve her biri için neyi kontrol edeceğini yazıyor.
+2. **9, Cam kırılması** dosyasını aç. Tutar yazılmamış. Sigortalıya gidecek mesaj hazır.
+3. **Dosyayı aç** de. Programın okuduğu bilgiler metinde sarıyla çizili. Sağdaki kutuya tutarı yaz ve kaydet: başlık **Karar verebilirsin** olur.
+4. Soldaki poliçe maddesini oku, sağda kararını ve gerekçeni yaz. Dosya kapanınca sigortalıya gidecek sonuç mektubu çıkar.
+5. **Poliçeye sor** sayfasında "Çekici kaç kilometreye kadar ücretsiz?" diye sor. Sonra "Bugün dolar kaç lira?" diye sor: uydurmaz, bulamadığını söyler.
+
+![Ana sayfa](docs/bugun.png)
+
+## Kendi şirketinde kullan
+
+1. Programı aç, **2** yaz. Şirket adını, kullanıcı adını ve parolanı gir.
+2. **Poliçeler** sayfasından poliçe listeni (Excel) ve poliçe koşullarını (PDF ya da TXT) yükle. Boş Excel şablonu orada.
+3. Gelen ihbar e-postasını ana sayfadaki kutuya bırak ya da metni yapıştır.
+4. İstersen **Yönetim** sayfasından Claude anahtarı gir. Anahtarsız da çalışır; Claude farklı yazılmış ihbarları daha iyi anlar ve cevabı kendi cümlesiyle yazar.
+
+Kayıtlar senin bilgisayarında durur. Claude anahtarı girersen ihbar metni Anthropic'e gönderilir; TC no, telefon, plaka, IBAN ve kart numarası önce gizlenir, **ad ve adres gizlenmez**.
+
+**Şirketteki herkes için** bir sunucuya Docker ile kurulur:
+
+```bash
+docker compose up -d
+docker compose logs      # ilk kurulum adresi ve kodu burada yazar
+```
+
+Program yalnızca o makineden açılır. Ağa açarken önüne https sağlayan nginx ya da Caddy koy, ayarları `.env.example` dosyasında. Parolanı unutursan: `python -m sigorta_hasar parola KULLANICI`.
 
 ## Nasıl çalışır
 
 ```mermaid
 flowchart LR
-  A[İhbar metni] --> B[Kişisel veriyi maskele] --> C[Alanları çıkar]
-  C --> D[Eksikler ve<br>öncelik puanı] --> E[Uzman]
-  E -- soru --> F[Koşullarda ara] --> G{Yeterli<br>eşleşme?}
-  G -- hayır --> H[Bulamadım, uzmana sor]
-  G -- evet --> I[Kaynaklı cevap] --> E
-  E --> J[Gerekçeli karar<br>ve kayıt]
+  A[İhbar e-postası] --> B[Kişisel veriyi gizle] --> C[Bilgileri oku]
+  C --> D{Poliçeyle<br>karşılaştır}
+  D -- eksik --> E[Sigortalıya<br>hazır mesaj]
+  D -- şüpheli --> F[Önce uzman]
+  D -- tamam --> G[İlgili madde]
+  E --> G
+  F --> G
+  G --> H[İnsan karar verir,<br>gerekçesini yazar]
 ```
+
+| Dosya | Görevi |
+| --- | --- |
+| `ihbar.py`, `maskeleme.py` | Metinden bilgi okur, kişisel veriyi gizler |
+| `risk.py` | Eksikler ve öncelik işaretleri |
+| `arama.py`, `cevap.py` | Poliçe koşullarında arama, kaynaklı cevap |
+| `rehber.py` | Yapılacak iş, hazır mesaj, metindeki işaretler |
+| `dosya_oku.py` | E-posta, koşul metni ve poliçe listesi |
+| `depo.py`, `vt.py` | Dosyalar, kararlar, geçmiş |
+| `hesap.py`, `calistir.py` | Kurulum, giriş, başlatma |
 
 ## Tasarım kararları
 
@@ -59,14 +108,18 @@ Sigortada yanlış cevap, cevapsız kalmaktan pahalı olduğu için 0,3 seçildi
 
 ## Sınırlar
 
-- Poliçe koşulları, poliçeler ve ihbarlar uydurma; hiçbir şirketin gerçek metni değil.
-- Eşik, ölçüldüğü sorularla seçildi. Gerçek kullanımda ayrı bir soru setiyle doğrulanmalı.
+- Örnek poliçeler, koşullar ve ihbarlar uydurma; hiçbir şirketin gerçek metni değil.
+- Eşik, ölçüldüğü sorularla seçildi. Kendi koşullarını yükleyince birkaç soruyla dene.
 - İhbar okuma ölçümü %100 çıkıyor, çünkü yapay ihbarlar da aynı kalıplardan üretiliyor. Gerçek e-postalarda düşer.
-- Claude yolu sahte istemciyle test edildi, gerçek modelle ölçülmedi.
-- Ad ve adres maskelenmez. Kullanıcı girişi yok; internete açmadan önce eklenmeli.
+- Claude yolu sahte cevaplarla test edildi, gerçek modelle ölçülmedi.
+- E-posta kutusuna bağlanmaz, mesajı kendisi göndermez. Dosyayı sen bırakırsın, mesajı sen yollarsın.
+- Poliçe listesi Excel ile girer, sigorta programlarına doğrudan bağlı değildir.
 
-## Test
+## Geliştirme
 
 ```bash
-pip install pytest && pytest
+pip install -r requirements-gelistirme.txt
+pytest
 ```
+
+Yazı tipi: Fira Sans (SIL Open Font License).

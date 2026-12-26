@@ -1,0 +1,12 @@
+{% extends "taban.html" %}
+{% block baslik %}Dosyalar{% endblock %}
+{% block icerik %}
+<div class="bas"><h1>Dosyalar</h1><a class="dugme acik" href="{{ url_for('dosya_excel') }}">Excel indir</a></div>
+<div class="sayfa kaydir"><table class="tablo">
+  <tr><th>No</th><th>Tür</th><th>Poliçe</th><th>Olay</th><th class="sayi">Tutar, TL</th><th class="sayi">Öncelik</th><th>Durum</th></tr>
+  {% for d in dosyalar %}<tr><td><a href="{{ url_for('dosya', kimlik=d.id) }}"><b>{{ d.id }}</b></a></td><td>{{ TUR[d.tur] }}</td><td>{{ d.police_no or '' }}</td><td>{{ gun_yaz(d.olay_tarihi) }}</td>
+    <td class="sayi">{{ tl(d.tutar) }}</td><td class="sayi{{ ' hata-yazi' if d.puan >= ESIK }}">{{ d.puan }}</td>
+    <td><span class="durum {{ d.durum }}">{{ DURUM[d.durum] }}</span>{% if d.eksikler and d.durum in ('yeni', 'incelemede') %}<br><span class="kucuk">{{ d.eksikler | length }} eksik</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7">Henüz dosya yok.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

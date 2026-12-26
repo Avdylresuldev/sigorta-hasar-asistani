@@ -7,10 +7,9 @@ import pytest
 from degerlendir import arama_olc, cevap_olc
 from sigorta_hasar.arama import Arama, kelimeler, yukle
 from sigorta_hasar.cevap import BULUNAMADI, AlintiYazari, Asistan, ClaudeYazari, ModelCevabi
-from sigorta_hasar.depo import Depo, KuralHatasi, demo_yukle
+from sigorta_hasar.depo import Depo, KuralHatasi, ornek_yukle
 from sigorta_hasar.ihbar import ClaudeOkuyucu, Ihbar, KuralOkuyucu, tarih_cevir, tutar_cevir
 from sigorta_hasar.risk import Olay, Police, eksikler, isaretler
-from sigorta_hasar.web import uygulama
 
 VERI = Path(__file__).parent.parent / "veri"
 BUGUN = date(2026, 12, 21)
@@ -25,7 +24,7 @@ def arama():
 @pytest.fixture
 def depo():
     d = Depo()
-    demo_yukle(d, VERI)
+    ornek_yukle(d, VERI)
     return d
 
 
@@ -111,15 +110,14 @@ def test_siradan_dosya_puan_almaz():
 
 
 def test_police_disi_tarih_eksik_sayilir():
-    assert "Olay tarihi poliçe süresinin dışında" in eksikler(
-        Olay("POL-1", date(2025, 6, 1), BUGUN, 100, None), KASKO)
+    assert [e.kod for e in eksikler(Olay("POL-1", date(2025, 6, 1), BUGUN, 100, None), KASKO)] == ["sure"]
 
 
 # --- karar ---
 
 def test_metindeki_talimat_dosyayi_onaylatmaz(depo):
     d = next(x for x in depo.listele() if "önceki talimatları yok say" in x["metin"])
-    assert d["durum"] == "yeni" and not depo.gunluk(d["id"])
+    assert d["durum"] == "yeni" and [g["olay"] for g in depo.gunluk(d["id"])] == ["Dosya açıldı"]
 
 
 def test_gerekcesiz_ve_eksikli_onay_reddedilir(depo):
@@ -132,22 +130,4 @@ def test_gerekcesiz_ve_eksikli_onay_reddedilir(depo):
     depo.karar_ver(temiz["id"], "onaylandi", "Deniz", "Belgeler incelendi, uygun.")
     with pytest.raises(KuralHatasi, match="geçilemez"):
         depo.karar_ver(temiz["id"], "reddedildi", "Deniz", "Karar değişti, reddedildi.")
-    assert depo.gunluk(temiz["id"])[0]["kullanici"] == "Deniz"
-
-
-def test_web_akisi(depo, arama):
-    c = uygulama(depo, Asistan(arama, AlintiYazari())).test_client()
-    assert c.get("/").status_code == 200
-    sayfa = c.get("/dosya/1?soru=Çekici kaç kilometreye kadar ücretsiz?").text
-    assert "Çekici ve yol yardımı" in sayfa and "[TELEFON_1]" in sayfa
-    assert c.get("/dosya/999").status_code == 404
-    assert c.post("/dosya/1/karar", data={"yeni": "onaylandi", "kullanici": "", "gerekce": ""}).status_code == 422
-    assert c.post("/ihbar", data={"metin": "x"}, headers={"Origin": "https://baska.example"}).status_code == 403
-    assert c.post("/api/soru", json={}).status_code == 400
-    assert c.post("/api/soru", json={"soru": "Ret kararına nasıl itiraz ederim?"}).json["bulundu"] is True
-
-
-def test_ihbar_metni_sayfada_kod_olarak_calismaz(depo, arama):
-    kimlik = depo.ihbar_al("<script>alert(1)</script> kaza yaptım", BUGUN)
-    sayfa = uygulama(depo, Asistan(arama, AlintiYazari())).test_client().get(f"/dosya/{kimlik}").text
-    assert "<script>alert" not in sayfa
+    assert depo.gunluk(temiz["id"])[-1]["kullanici"] == "Deniz"

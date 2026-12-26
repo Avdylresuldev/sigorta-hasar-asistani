@@ -1,0 +1,21 @@
+{% extends "taban.html" %}
+{% block baslik %}Yönetim{% endblock %}
+{% block icerik %}
+<h1 style="margin-bottom:28px">Yönetim</h1>
+<div class="iki" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
+  <section class="sayfa"><h2>Firma</h2>
+    <form method="post" style="margin-top:14px"><label>Adı, mesajların altına yazılır <input name="kurum" required value="{{ kurum }}"></label><button style="margin-top:12px">Kaydet</button></form></section>
+  <section class="sayfa"><h2>İhbar okuma</h2>
+    <p style="margin:10px 0">{% if okuma == 'Claude' %}İhbarları Claude okuyor, soruları Claude cevaplıyor.{% else %}Şu an hazır kurallar okuyor. Farklı yazılmış ihbarları daha iyi anlaması için Claude anahtarı girebilirsin.{% endif %}</p>
+    {% if ortamdan %}<p class="kucuk">Anahtar .env dosyasından geliyor.</p>{% else %}
+    <form method="post"><label>Claude API anahtarı{% if anahtar %}, kayıtlı olan {{ anahtar[-4:] }} ile bitiyor{% endif %} <input type="password" name="anahtar" autocomplete="off" placeholder="{{ 'Yenisini yaz ya da boş bırakıp kaydederek sil' if anahtar else 'sk-ant-…' }}"></label>
+      <p class="kucuk" style="margin-top:8px">Anahtar girilirse ihbar metni Anthropic'e gönderilir. TC no, telefon, plaka, IBAN ve kart numarası önce gizlenir; ad ve adres gizlenmez. Kullanım kadar ücret ödersin.</p><button style="margin-top:12px">Kaydet</button></form>{% endif %}</section>
+  <section class="sayfa"><h2>Kullanıcılar</h2>
+    <table class="tablo" style="margin:8px 0 16px">{% for k in kullanicilar %}<tr><td>{{ k.ad }}<br><span class="kucuk">{{ 'Yönetici' if k.rol == 'yonetici' else 'Çalışan' }}</span></td>
+      <td class="sayi">{% if k.id != kullanici.id %}<form method="post" action="{{ url_for('kullanici_kapat', kimlik=k.id) }}"><button class="acik">Hesabı kapat</button></form>{% endif %}</td></tr>{% endfor %}</table>
+    <form method="post" action="{{ url_for('kullanici_ekle') }}" class="alanlar"><label>Yeni kullanıcı adı <input name="ad" required autocomplete="off"></label>
+      <label>İlk parolası, en az {{ en_az_parola }} karakter <input type="password" name="parola" required minlength="{{ en_az_parola }}" autocomplete="new-password"></label>
+      <label>Yetkisi <select name="rol"><option value="calisan">Çalışan</option><option value="yonetici">Yönetici</option></select></label><button>Kullanıcı ekle</button></form></section>
+  <section class="sayfa"><h2>Yedek</h2><p style="margin:10px 0 14px">Bütün dosyalar ve kayıtlar tek dosyada iner. Haftada bir indirip başka bir yerde sakla.</p><a class="dugme acik" href="{{ url_for('yedek') }}">Yedeği indir</a></section>
+</div>
+{% endblock %}
