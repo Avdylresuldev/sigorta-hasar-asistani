@@ -167,7 +167,7 @@ def uygulama(klasor: Path, kurulum_kodu: str = "", demo: bool = False, yazar: Ya
     def karar(kimlik: int) -> Any:
         yeni = request.form.get("yeni", "")
         depo().karar_ver(kimlik, yeni, g.kullanici["ad"], request.form.get("gerekce", ""))
-        flash(f"Dosya: {DURUM_ADI[yeni].lower()}.", "iyi")
+        flash(f"Dosya: {DURUM_ADI[yeni].replace('İ', 'i').lower()}.", "iyi")
         return redirect(url_for("dosya", kimlik=kimlik))
 
     # --- Soru, poliçe, koşul ---
