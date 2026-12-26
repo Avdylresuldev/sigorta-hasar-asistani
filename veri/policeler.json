@@ -1,0 +1,130 @@
+[
+ {
+  "no": "POL-10021",
+  "urun": "Kasko",
+  "baslangic": "2026-12-08",
+  "bitis": "2027-12-08",
+  "teminat": 250000,
+  "plaka": "54 KLM 528"
+ },
+ {
+  "no": "POL-10058",
+  "urun": "Kasko",
+  "baslangic": "2026-09-15",
+  "bitis": "2027-09-15",
+  "teminat": 90000,
+  "plaka": "28 DEF 927"
+ },
+ {
+  "no": "POL-10095",
+  "urun": "Konut",
+  "baslangic": "2026-07-17",
+  "bitis": "2027-07-17",
+  "teminat": 90000,
+  "plaka": null
+ },
+ {
+  "no": "POL-10132",
+  "urun": "Kasko",
+  "baslangic": "2026-03-09",
+  "bitis": "2027-03-09",
+  "teminat": 600000,
+  "plaka": "01 ABC 479"
+ },
+ {
+  "no": "POL-10169",
+  "urun": "Kasko",
+  "baslangic": "2026-12-12",
+  "bitis": "2027-12-12",
+  "teminat": 40000,
+  "plaka": "19 ABC 338"
+ },
+ {
+  "no": "POL-10206",
+  "urun": "Konut",
+  "baslangic": "2026-09-15",
+  "bitis": "2027-09-15",
+  "teminat": 600000,
+  "plaka": null
+ },
+ {
+  "no": "POL-10243",
+  "urun": "Kasko",
+  "baslangic": "2026-07-17",
+  "bitis": "2027-07-17",
+  "teminat": 600000,
+  "plaka": "57 ABC 436"
+ },
+ {
+  "no": "POL-10280",
+  "urun": "Kasko",
+  "baslangic": "2026-05-28",
+  "bitis": "2027-05-28",
+  "teminat": 40000,
+  "plaka": "15 KLM 477"
+ },
+ {
+  "no": "POL-10317",
+  "urun": "Konut",
+  "baslangic": "2026-12-08",
+  "bitis": "2027-12-08",
+  "teminat": 40000,
+  "plaka": null
+ },
+ {
+  "no": "POL-10354",
+  "urun": "Kasko",
+  "baslangic": "2026-12-12",
+  "bitis": "2027-12-12",
+  "teminat": 250000,
+  "plaka": "03 DEF 264"
+ },
+ {
+  "no": "POL-10391",
+  "urun": "Kasko",
+  "baslangic": "2026-09-15",
+  "bitis": "2027-09-15",
+  "teminat": 40000,
+  "plaka": "63 ABC 291"
+ },
+ {
+  "no": "POL-10428",
+  "urun": "Konut",
+  "baslangic": "2026-09-15",
+  "bitis": "2027-09-15",
+  "teminat": 90000,
+  "plaka": null
+ },
+ {
+  "no": "POL-10465",
+  "urun": "Kasko",
+  "baslangic": "2026-12-12",
+  "bitis": "2027-12-12",
+  "teminat": 40000,
+  "plaka": "26 ABC 789"
+ },
+ {
+  "no": "POL-10502",
+  "urun": "Kasko",
+  "baslangic": "2026-12-12",
+  "bitis": "2027-12-12",
+  "teminat": 600000,
+  "plaka": "72 DEF 672"
+ },
+ {
+  "no": "POL-10539",
+  "urun": "Konut",
+  "baslangic": "2026-12-08",
+  "bitis": "2027-12-08",
+  "teminat": 250000,
+  "plaka": null
+ },
+ {
+  "no": "POL-10576",
+  "urun": "Kasko",
+  "baslangic": "2026-12-08",
+  "bitis": "2027-12-08",
+  "teminat": 250000,
+  "plaka": "69 DEF 398"
+ }
+]

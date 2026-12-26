@@ -1,0 +1,26 @@
+{% extends "taban.html" %}
+{% block icerik %}
+<h1>Hasar dosyaları</h1>
+<p class="alt">Öncelik puanı yüksek olan üstte. Puan karar değildir, hangi dosyaya önce bakılacağını gösterir.</p>
+<table>
+  <tr><th>Öncelik</th><th>Dosya</th><th class="gizle">Neden</th><th class="sayi">Tutar</th><th>Durum</th></tr>
+  {% for d in dosyalar %}
+  <tr>
+    <td><span class="puan {{ 'yuksek' if d.puan >= ESIK }}">{{ d.puan }}</span></td>
+    <td><a href="{{ url_for('dosya', kimlik=d.id) }}">{{ d.id }} numaralı dosya</a><br>{{ TUR[d.tur] }}, {{ d.police_no or 'poliçe yok' }}</td>
+    <td class="gizle"><ul class="neden">{% for x in d.isaretler %}<li>{{ x.neden }}</li>{% endfor %}
+      {% for x in d.eksikler %}<li class="eksik">{{ x }}</li>{% endfor %}</ul></td>
+    <td class="sayi">{{ d.tutar | tl }}</td>
+    <td><span class="etiket">{{ DURUM[d.durum] }}</span></td>
+  </tr>
+  {% else %}<tr><td colspan="5">Henüz dosya yok.</td></tr>
+  {% endfor %}
+</table>
+<details>
+  <summary>Yeni ihbar ekle</summary>
+  <form class="kutu" action="{{ url_for('ihbar') }}" method="post" style="margin-top:12px">
+    <label>İhbar metni<textarea name="metin" required></textarea></label>
+    <button>Dosya aç</button>
+  </form>
+</details>
+{% endblock %}
